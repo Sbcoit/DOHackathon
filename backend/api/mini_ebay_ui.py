@@ -11,8 +11,8 @@ templates_dir = backend_dir / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
 
 
-@router.get("/mini-ebay", response_class=HTMLResponse)
-async def mini_ebay_ui(request: Request):
-    """Mini eBay UI page showing listings and negotiations"""
+@router.get("/dealhub", response_class=HTMLResponse)
+async def dealhub_ui(request: Request):
+    """DealHub UI page showing listings and negotiations"""
     return templates.TemplateResponse("mini_ebay.html", {"request": request})
 

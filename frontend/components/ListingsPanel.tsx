@@ -46,27 +46,6 @@ export default function ListingsPanel({
 
   return (
     <div className="space-y-4">
-      {listings.length > 0 && (
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-[var(--fg-primary)]">
-            {listings.length} item{listings.length !== 1 ? 's' : ''} available
-          </h2>
-          {selectedListings.size > 0 && (
-            <motion.button
-              onClick={onStartNegotiation}
-              disabled={isNegotiating}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="px-6 py-2.5 bg-[var(--accent)] text-[var(--bg-primary)] font-semibold rounded-lg hover:bg-[var(--accent-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isNegotiating ? 'Negotiating...' : `Send Agents to Negotiate (${selectedListings.size})`}
-            </motion.button>
-          )}
-        </div>
-      )}
-
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {listings.map((listing, index) => {
           const isSelected = selectedListings.has(listing.id);

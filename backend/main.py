@@ -35,7 +35,7 @@ app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 # Include routers
 app.include_router(main_api.router, prefix="/api", tags=["main"])
-app.include_router(mini_ebay.router, prefix="/api/mini-ebay", tags=["mini-ebay"])
+app.include_router(mini_ebay.router, prefix="/api/dealhub", tags=["dealhub"])
 app.include_router(mini_ebay_ui.router, tags=["ui"])
 
 

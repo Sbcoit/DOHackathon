@@ -127,3 +127,64 @@ export const streamNegotiation = (
   
   return eventSource;
 };
+
+export interface DashboardStats {
+  active_negotiations: number;
+  completed_today: number;
+  success_rate: number;
+  avg_savings: number;
+  time_saved: number;
+}
+
+export interface TimelineEvent {
+  id: string;
+  time: string;
+  message: string;
+  type: 'counter' | 'response' | 'accept' | 'approval';
+}
+
+export interface CategorySavings {
+  category: string;
+  savings: number;
+}
+
+export interface NSIData {
+  score: number;
+  aggressiveness: number;
+  seller_flexibility: number;
+  success_likelihood: number;
+  agent_confidence: number;
+}
+
+export interface SellerFlexibility {
+  flexibility: number;
+  seller_name: string;
+}
+
+export const getDashboardStats = async (): Promise<DashboardStats> => {
+  const response = await api.get('/api/dashboard/stats');
+  return response.data;
+};
+
+export const getDashboardTimeline = async (negotiationId?: number): Promise<{ events: TimelineEvent[] }> => {
+  const url = negotiationId 
+    ? `/api/dashboard/timeline?negotiation_id=${negotiationId}`
+    : '/api/dashboard/timeline';
+  const response = await api.get(url);
+  return response.data;
+};
+
+export const getCategorySavings = async (): Promise<{ categories: CategorySavings[] }> => {
+  const response = await api.get('/api/dashboard/categories');
+  return response.data;
+};
+
+export const getNSI = async (): Promise<NSIData> => {
+  const response = await api.get('/api/dashboard/nsi');
+  return response.data;
+};
+
+export const getSellerFlexibility = async (listingId: string): Promise<SellerFlexibility> => {
+  const response = await api.get(`/api/dashboard/flexibility/${listingId}`);
+  return response.data;
+};

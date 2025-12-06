@@ -3,23 +3,26 @@
 @tailwind utilities;
 
 :root {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #141414;
-  --bg-tertiary: #1a1a1a;
-  --fg-primary: #e5e5e5;
-  --fg-secondary: #a3a3a3;
-  --fg-tertiary: #737373;
-  --accent: #00d9ff;
-  --accent-hover: #00b8d9;
-  --accent-dark: #00677a;
-  --border: #262626;
-  --border-light: #404040;
+  --bg-primary: #0d0f14;
+  --bg-secondary: #151821;
+  --bg-tertiary: #1c1f2e;
+  --bg-elevated: #1f2332;
+  --fg-primary: #e8eaed;
+  --fg-secondary: #9aa0a6;
+  --fg-tertiary: #5f6368;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-dark: #5b21b6;
+  --accent-glow: rgba(124, 58, 237, 0.3);
+  --border: #2d3142;
+  --border-light: #3d4152;
   --success: #10b981;
   --warning: #f59e0b;
   --error: #ef4444;
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.6);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.6);
+  --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.2);
 }
 
 * {
@@ -29,12 +32,28 @@
 }
 
 body {
-  background: var(--bg-primary);
+  background: linear-gradient(135deg, var(--bg-primary) 0%, #0f1117 50%, var(--bg-primary) 100%);
+  background-attachment: fixed;
   color: var(--fg-primary);
   font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 20% 50%, rgba(124, 58, 237, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 h1, h2, h3, h4, h5, h6 {

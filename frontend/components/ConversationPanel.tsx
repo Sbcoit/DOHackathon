@@ -21,22 +21,22 @@ export default function ConversationPanel({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl overflow-hidden"
+      className="bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-tertiary)] border border-[var(--border)] rounded-lg overflow-hidden shadow-lg backdrop-blur-sm"
     >
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full px-5 py-4 flex items-center justify-between hover:bg-[var(--bg-tertiary)] transition-colors"
+        className="w-full px-3 py-2 flex items-center justify-between hover:bg-[var(--bg-tertiary)]/50 transition-colors"
       >
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 bg-[var(--accent)] rounded-full" />
+        <div className="flex items-center gap-2">
+          <div className="w-1.5 h-1.5 bg-[var(--accent)] rounded-full" />
           <div className="text-left">
-            <p className="font-semibold text-[var(--fg-primary)]">{listingName}</p>
-            <p className="text-sm text-[var(--fg-secondary)]">with {sellerName}</p>
+            <p className="text-sm font-semibold text-[var(--fg-primary)]">{listingName}</p>
+            <p className="text-xs text-[var(--fg-secondary)]">with {sellerName}</p>
           </div>
         </div>
         <motion.svg
           animate={{ rotate: isExpanded ? 180 : 0 }}
-          className="w-5 h-5 text-[var(--fg-secondary)]"
+          className="w-4 h-4 text-[var(--fg-secondary)]"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -53,7 +53,7 @@ export default function ConversationPanel({
             exit={{ height: 0 }}
             className="overflow-hidden"
           >
-            <div className="p-5 space-y-4 max-h-96 overflow-y-auto">
+            <div className="px-3 py-2 space-y-1.5 max-h-40 overflow-y-auto">
               {conversation.messages.length === 0 ? (
                 <p className="text-[var(--fg-tertiary)] text-sm text-center py-4">
                   No messages yet...

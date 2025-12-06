@@ -68,35 +68,35 @@ export default function ReasoningPanel({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-[var(--bg-secondary)] border border-[var(--border)] rounded-xl p-5"
+      className="bg-gradient-to-br from-[var(--bg-secondary)] to-[var(--bg-tertiary)] border border-[var(--border)] rounded-lg p-3 shadow-lg backdrop-blur-sm"
     >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <div className="w-2 h-2 bg-[var(--accent)] rounded-full animate-pulse" />
-          <h3 className="font-semibold text-[var(--fg-primary)]">Agent Reasoning</h3>
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <div className="w-1.5 h-1.5 bg-[var(--accent)] rounded-full animate-pulse" />
+          <h3 className="text-xs font-semibold text-[var(--fg-primary)] font-mono">Agent Reasoning</h3>
         </div>
         {(bestDealPrice || bestDealListingId) && (
-          <div className="px-3 py-1 bg-[var(--accent)]/20 border border-[var(--accent)] rounded-lg">
-            <span className="text-sm font-semibold text-[var(--accent)]">
-              Best Deal Selected
+          <div className="px-2 py-0.5 bg-[var(--accent)]/20 border border-[var(--accent)] rounded text-[10px]">
+            <span className="font-semibold text-[var(--accent)] font-mono">
+              Best Deal
             </span>
           </div>
         )}
       </div>
 
       {bestDealPrice && (
-        <div className="mb-4 p-3 bg-[var(--accent-dark)]/30 border border-[var(--accent)] rounded-lg">
-          <p className="text-xs text-[var(--fg-secondary)] mb-1">Selected Price</p>
-          <p className="text-2xl font-bold text-[var(--accent)]">
+        <div className="mb-2 p-2 bg-[var(--accent-dark)]/30 border border-[var(--accent)] rounded-lg">
+          <p className="text-[10px] text-[var(--fg-secondary)] mb-1 font-mono uppercase tracking-wider">Price</p>
+          <p className="text-lg font-bold text-[var(--accent)] font-mono">
             ${bestDealPrice.toFixed(2)}
           </p>
         </div>
       )}
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         <p
-          className={`text-sm text-[var(--fg-primary)] ${
-            !isExpanded ? 'line-clamp-3' : ''
+          className={`text-xs text-[var(--fg-primary)] leading-relaxed ${
+            !isExpanded ? 'line-clamp-2' : ''
           }`}
         >
           {processedReasoning}
@@ -104,7 +104,7 @@ export default function ReasoningPanel({
         {processedReasoning.length > 150 && (
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-xs text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors"
+            className="text-[10px] text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors font-mono"
           >
             {isExpanded ? 'Show less' : 'Show more'}
           </button>

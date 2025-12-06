@@ -64,12 +64,12 @@ class RepoAgent:
                 "message": "Missing listing_id or offer_price"
             }
         
-        # Call mini eBay API to submit offer (uses query parameters, not JSON body)
+        # Call DealHub API to submit offer (uses query parameters, not JSON body)
         print(f"[RepoAgent] Sending offer to listing {listing_id}: ${action.offer_price:.2f}")
         async with httpx.AsyncClient(timeout=60.0) as client:
             try:
                 response = await client.post(
-                    f"{self.base_url}/api/mini-ebay/listings/{listing_id}/offer",
+                    f"{self.base_url}/api/dealhub/listings/{listing_id}/offer",
                     params={
                         "offer_price": action.offer_price,
                         "message": action.reasoning or f"Offer of ${action.offer_price:.2f}"
@@ -93,7 +93,7 @@ class RepoAgent:
                     "message": f"Offer sent: ${action.offer_price:.2f}"
                 }
             except Exception as e:
-                print(f"[RepoAgent] Error calling mini-eBay API: {str(e)}")
+                print(f"[RepoAgent] Error calling DealHub API: {str(e)}")
                 import traceback
                 traceback.print_exc()
                 raise
@@ -157,7 +157,7 @@ class RepoAgent:
         
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                f"{self.base_url}/api/mini-ebay/listings/{listing_id}/conversation"
+                f"{self.base_url}/api/dealhub/listings/{listing_id}/conversation"
             )
             
             if response.status_code != 200:

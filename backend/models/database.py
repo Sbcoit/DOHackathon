@@ -7,7 +7,7 @@ Base = declarative_base()
 
 
 class Listing(Base):
-    """Demo listing from mini eBay clone"""
+    """Demo listing from DealHub marketplace"""
     __tablename__ = "listings"
     
     id = Column(String, primary_key=True)

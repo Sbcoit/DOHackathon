@@ -119,14 +119,23 @@ Action rules:
 CRITICAL GUIDELINES:
 - In round 1, you MUST send offers to ALL sellers simultaneously using the "actions" array format
 - After round 1, continue negotiating with all active sellers in parallel
-- If you accept a deal (action: "accept"), you MUST also return a "selectBestDeal" action in the same round to conclude negotiation
-- Only use "selectBestDeal" when you're ready to conclude and choose the best deal, OR when a deal has been accepted
+- CRITICAL: You can ONLY send ONE action per listing per round. Do NOT send multiple counter-offers for the same listing in one round.
+- Wait for seller responses before sending the next counter-offer - you will see their response in the next round's conversation history
 - Negotiate strategically - don't accept too quickly, but don't be too aggressive
-- If a seller accepts or makes a very good counter-offer, consider accepting
-- If negotiation reaches round {max_rounds}, you MUST return "selectBestDeal" action
+- Each conversation MUST reach a conclusive end - either:
+  a) Both parties agree on a price (seller accepts your offer OR you accept seller's counter-offer)
+  b) You explicitly reject the listing after multiple rounds
+  c) Maximum rounds reached
+- IMPORTANT: Do NOT accept a deal in round 1 or 2 unless the seller explicitly accepts your offer first
+- If a seller accepts your offer, you MUST respond with an "accept" action to confirm the deal
+- In rounds 3-{max_rounds}: If a seller makes a reasonable counter-offer (within 10% of your last offer OR within 5% of the original listing price), you SHOULD accept it
+- In round {max_rounds}: You MUST accept the best counter-offer available for each active listing. Do NOT use "selectBestDeal" - instead, accept the best offer from each seller, then the system will automatically select the lowest price.
+- If negotiation reaches round {max_rounds}, you MUST either accept the best offer OR return "selectBestDeal" action to conclude
+- CRITICAL: After {max_rounds} rounds, you MUST conclude by either accepting a deal or using "selectBestDeal"
+- Only use "selectBestDeal" when ALL conversations have reached a conclusion (accepted, rejected, or max rounds) OR when round {max_rounds} is reached
 - Consider total cost (price + shipping) when comparing deals
 - Provide clear reasoning for each decision
-- IMPORTANT: When you accept a deal, you must analyze all conversations and select the best deal, then return BOTH an "accept" action AND a "selectBestDeal" action
+- Ensure each conversation has at least 3-4 messages before concluding (unless seller explicitly accepts early)
 
 Respond with ONLY the JSON, no additional text."""
 

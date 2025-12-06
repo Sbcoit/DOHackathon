@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini eBay - Shop by Category</title>
+    <title>DealHub - Shop by Category</title>
     <style>
         * {
             margin: 0;
@@ -16,7 +16,7 @@
             color: #333;
             line-height: 1.4;
         }
-        /* eBay Header */
+        /* DealHub Header */
         .ebay-header {
             background: #fff;
             border-bottom: 1px solid #e5e5e5;
@@ -31,7 +31,7 @@
             justify-content: space-between;
         }
         .ebay-logo {
-            color: #e53238;
+            color: #7c3aed;
             font-size: 24px;
             font-weight: bold;
             text-decoration: none;
@@ -401,17 +401,61 @@
             background: #0077b5;
             color: #fff;
         }
+        /* Chat Input Area */
+        .chat-input-area {
+            padding: 12px 16px;
+            border-top: 1px solid #e0e0e0;
+            background: #fff;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .chat-input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .chat-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-size: 14px;
+            outline: none;
+        }
+        .chat-input:focus {
+            border-color: #3665f3;
+        }
+        .chat-send-btn {
+            padding: 8px 16px;
+            background: #3665f3;
+            color: #fff;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .chat-send-btn:hover {
+            background: #2b52d1;
+        }
+        .chat-send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 <body>
-    <!-- eBay Header -->
+    <!-- DealHub Header -->
     <div class="ebay-header">
         <div class="header-top">
-            <a href="#" class="ebay-logo">eBay</a>
+            <a href="#" class="ebay-logo">DealHub</a>
             <div class="header-links">
                 <a href="#">Sell</a>
                 <a href="#">Watchlist</a>
-                <a href="#">My eBay</a>
+                <a href="#">My DealHub</a>
                 <a href="#">Notifications</a>
             </div>
         </div>
@@ -469,6 +513,8 @@
     <script>
         const API_BASE = 'http://localhost:8000/api';
         let conversations = {};
+        let activeNegotiationId = null;
+        let negotiationEventSource = null;
 
         async function searchListings() {
             const queryInput = document.getElementById('searchInput');
@@ -492,7 +538,7 @@
             
             try {
                 console.log('Searching for:', searchQuery);
-                const url = `${API_BASE}/mini-ebay/listings/search?query=${encodeURIComponent(searchQuery)}`;
+                const url = `${API_BASE}/dealhub/listings/search?query=${encodeURIComponent(searchQuery)}`;
                 console.log('Fetching from:', url);
                 
                 const response = await fetch(url);
@@ -576,7 +622,7 @@
                         <button 
                             class="view-messages-btn"
                             data-listing-id="${listing.id}"
-                            onclick="viewMessages(this.dataset.listingId)"
+                            onclick="toggleMessages(this.dataset.listingId)"
                         >
                             View Messages
                         </button>
@@ -595,7 +641,7 @@
             }
 
             try {
-                const response = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}/offer?offer_price=${offerPrice}&message=`, {
+                const response = await fetch(`${API_BASE}/dealhub/listings/${listingId}/offer?offer_price=${offerPrice}&message=`, {
                     method: 'POST'
                 });
                 const data = await response.json();
@@ -638,36 +684,296 @@
         }
 
         async function viewMessages(listingId) {
-            // Toggle chat window - if exists, remove it; otherwise create it
+            // Check if chat window exists - if so, preserve the input value
+            const existing = document.getElementById('chat_' + listingId);
+            let preservedInputValue = '';
+            if (existing) {
+                const inputField = existing.querySelector('.chat-input');
+                if (inputField) {
+                    preservedInputValue = inputField.value;
+                }
+                existing.remove();
+            }
+            
+            // Only fetch from API if we don't already have the conversation loaded
+            // This prevents duplicates when SSE stream is active
+            if (!conversations[listingId] || conversations[listingId].length === 0) {
+                try {
+                    const response = await fetch(`${API_BASE}/dealhub/listings/${listingId}/conversation`);
+                    const data = await response.json();
+                    conversations[listingId] = data.conversation || [];
+                } catch (error) {
+                    console.error('Failed to load conversation:', error);
+                    if (!conversations[listingId]) {
+                        conversations[listingId] = [];
+                    }
+                }
+            } else {
+                console.log(`Using existing conversation for listing ${listingId} (${conversations[listingId].length} messages)`);
+            }
+
+            showMessagesModal(listingId, conversations[listingId] || [], preservedInputValue);
+        }
+        
+        // Toggle function for button clicks
+        function toggleMessages(listingId) {
             const existing = document.getElementById('chat_' + listingId);
             if (existing) {
                 existing.remove();
+                openModals.delete(listingId); // Remove from tracking when closed
+            } else {
+                viewMessages(listingId);
+            }
+        }
+
+        // Function to update messages in place without removing chat window
+        function updateMessagesInPlace(listingId, conversation) {
+            const chatWindow = document.getElementById('chat_' + listingId);
+            if (!chatWindow) {
+                // If chat window doesn't exist, create it
+                showMessagesModal(listingId, conversation, '');
                 return;
             }
             
-            try {
-                const response = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}/conversation`);
-                const data = await response.json();
-                conversations[listingId] = data.conversation || [];
-            } catch (error) {
-                console.error('Failed to load conversation:', error);
-            }
-
-            showMessagesModal(listingId, conversations[listingId] || []);
+            const messagesDiv = chatWindow.querySelector('.chat-messages');
+            if (!messagesDiv) return;
+            
+            // Get listing info for seller names
+            let listing = null;
+            // Try to get from cache or fetch
+            fetch(`${API_BASE}/dealhub/listings/${listingId}`)
+                .then(res => res.json())
+                .then(listingData => {
+                    listing = listingData;
+                    renderMessages(messagesDiv, conversation, listing);
+                })
+                .catch(() => {
+                    renderMessages(messagesDiv, conversation, null);
+                });
         }
-
-        async function showMessagesModal(listingId, conversation) {
-            // Remove existing chat window if any
-            const existing = document.getElementById('chat_' + listingId);
-            if (existing) {
-                existing.remove();
+        
+        function renderMessages(messagesDiv, conversation, listing) {
+            if (conversation.length === 0) {
+                messagesDiv.innerHTML = '<div style="text-align: center; padding: 40px; color: #767676;">No messages yet. Send a message to start the conversation!</div>';
                 return;
             }
+            
+            // Get existing message IDs to detect duplicates
+            const existingIds = new Set();
+            messagesDiv.querySelectorAll('.message').forEach(msg => {
+                const msgId = msg.getAttribute('data-message-id');
+                if (msgId) existingIds.add(msgId);
+            });
+            
+            // Filter out messages that are already displayed
+            const newMessages = conversation.filter((msg, idx) => {
+                const msgId = msg.id ? `msg_${msg.id}` : `msg_${idx}_${msg.timestamp || Date.now()}_${(msg.content || '').substring(0, 20).replace(/\s/g, '_')}_${Math.random().toString(36).substring(2, 9)}`;
+                return !existingIds.has(String(msgId));
+            });
+            
+            // If all messages are already displayed, don't re-render
+            if (newMessages.length === 0 && existingIds.size > 0) {
+                return;
+            }
+            
+            const messagesHTML = conversation.map((msg, index) => {
+                // Generate unique ID if not present
+                const msgId = msg.id ? `msg_${msg.id}` : `msg_${index}_${msg.timestamp || Date.now()}_${(msg.content || '').substring(0, 10).replace(/\s/g, '_')}_${Math.random().toString(36).substring(2, 9)}`;
+                let senderName = 'Unknown';
+                if (msg.sender_type === 'agent') {
+                    senderName = msg.sender_name || 'ShadowBid';
+                } else if (msg.sender_type === 'seller') {
+                    senderName = msg.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+                } else if (msg.sender_type === 'buyer' || msg.sender === 'buyer') {
+                    senderName = msg.sender_name || 'You';
+                } else {
+                    senderName = msg.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+                }
+                
+                const content = String(msg.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const acceptedBadge = msg.accepted ? '<span style="color: #0a7c0a; font-weight: 600;">✓ Accepted</span>' : '';
+                const timestamp = msg.timestamp ? new Date(msg.timestamp).toLocaleString() : new Date().toLocaleString();
+                const messageClass = (msg.sender_type === 'agent' || msg.sender_type === 'buyer' || msg.sender === 'buyer') ? 'buyer' : 'seller';
+                
+                let timeDisplay = timestamp;
+                try {
+                    const msgDate = new Date(msg.timestamp);
+                    const now = new Date();
+                    const isToday = msgDate.toDateString() === now.toDateString();
+                    if (isToday) {
+                        timeDisplay = msgDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                    } else {
+                        timeDisplay = msgDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    }
+                } catch (e) {
+                    // Keep original timestamp
+                }
+                
+                return '<div class="message ' + messageClass + '" data-message-id="' + msgId + '">' +
+                    '<div class="message-header">' +
+                    '<span>' + senderName + '</span>' +
+                    '<span>' + timeDisplay + '</span>' +
+                    '</div>' +
+                    '<div class="message-content">' +
+                    content + (acceptedBadge || '') +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+            
+            // Only update if messages changed (to avoid flicker)
+            const currentHTML = messagesDiv.innerHTML;
+            if (currentHTML !== messagesHTML) {
+                messagesDiv.innerHTML = messagesHTML;
+                // Auto-scroll to bottom with smooth scroll
+                messagesDiv.scrollTo({
+                    top: messagesDiv.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }
+        }
+        
+        // Function to append a single new message (for live updates)
+        function appendMessage(listingId, message, listing) {
+            const chatWindow = document.getElementById('chat_' + listingId);
+            if (!chatWindow) {
+                // If chat window doesn't exist, refresh the whole thing
+                if (!conversations[listingId]) {
+                    conversations[listingId] = [];
+                }
+                conversations[listingId].push(message);
+                viewMessages(listingId);
+                return;
+            }
+            
+            const messagesDiv = chatWindow.querySelector('.chat-messages');
+            if (!messagesDiv) return;
+            
+            // Generate unique ID for message - use message.id if available, otherwise create unique ID
+            let messageId;
+            if (message.id) {
+                messageId = `msg_${message.id}`;
+            } else {
+                // Create unique ID using timestamp, content hash, and random component
+                const contentHash = message.content ? message.content.substring(0, 20).replace(/\s/g, '_') : 'empty';
+                const timestamp = message.timestamp || Date.now();
+                const random = Math.random().toString(36).substring(2, 9);
+                messageId = `msg_${timestamp}_${contentHash}_${random}`;
+            }
+            
+            // Check if message already exists by ID
+            const existingMsg = messagesDiv.querySelector(`[data-message-id="${messageId}"]`);
+            if (existingMsg) {
+                console.log('Message already displayed (by ID), skipping:', messageId);
+                return; // Already displayed
+            }
+            
+            // Also check by content to catch duplicates with different IDs
+            const allMessages = messagesDiv.querySelectorAll('.message');
+            for (let existingMsgEl of allMessages) {
+                const existingContent = existingMsgEl.querySelector('.message-content');
+                if (existingContent && existingContent.textContent.trim() === String(message.content || '').trim()) {
+                    // Check sender type matches too
+                    const existingClass = existingMsgEl.className;
+                    const expectedClass = (message.sender_type === 'agent' || message.sender_type === 'buyer' || message.sender === 'buyer') ? 'buyer' : 'seller';
+                    if (existingClass.includes(expectedClass)) {
+                        console.log('Duplicate message detected by content and sender, skipping');
+                        return;
+                    }
+                }
+            }
+            
+            // Determine sender name
+            let senderName = 'Unknown';
+            if (message.sender_type === 'agent') {
+                senderName = message.sender_name || 'ShadowBid';
+            } else if (message.sender_type === 'seller') {
+                senderName = message.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+            } else if (message.sender_type === 'buyer' || message.sender === 'buyer') {
+                senderName = message.sender_name || 'You';
+            } else {
+                senderName = message.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+            }
+            
+            const content = String(message.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const acceptedBadge = message.accepted ? '<span style="color: #0a7c0a; font-weight: 600;">✓ Accepted</span>' : '';
+            const timestamp = message.timestamp ? new Date(message.timestamp).toLocaleString() : new Date().toLocaleString();
+            const messageClass = (message.sender_type === 'agent' || message.sender_type === 'buyer' || message.sender === 'buyer') ? 'buyer' : 'seller';
+            
+            let timeDisplay = timestamp;
+            try {
+                const msgDate = new Date(message.timestamp);
+                const now = new Date();
+                const isToday = msgDate.toDateString() === now.toDateString();
+                if (isToday) {
+                    timeDisplay = msgDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                } else {
+                    timeDisplay = msgDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                }
+            } catch (e) {
+                // Keep original timestamp
+            }
+            
+            // Remove "no messages" placeholder if it exists
+            const placeholder = messagesDiv.querySelector('div[style*="text-align: center"]');
+            if (placeholder) {
+                placeholder.remove();
+            }
+            
+            // Create and append new message element
+            const messageElement = document.createElement('div');
+            messageElement.className = 'message ' + messageClass;
+            messageElement.setAttribute('data-message-id', String(messageId));
+            messageElement.innerHTML = 
+                '<div class="message-header">' +
+                '<span>' + senderName + '</span>' +
+                '<span>' + timeDisplay + '</span>' +
+                '</div>' +
+                '<div class="message-content">' +
+                content + (acceptedBadge || '') +
+                '</div>';
+            
+            // Add fade-in animation
+            messageElement.style.opacity = '0';
+            messageElement.style.transition = 'opacity 0.3s ease-in';
+            
+            messagesDiv.appendChild(messageElement);
+            
+            // Trigger animation
+            setTimeout(() => {
+                messageElement.style.opacity = '1';
+            }, 10);
+            
+            // Auto-scroll to bottom smoothly
+            messagesDiv.scrollTo({
+                top: messagesDiv.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // Track which modals are currently open to prevent duplicates
+        let openModals = new Set();
+        
+        async function showMessagesModal(listingId, conversation, preservedInputValue = '') {
+            // Check if chat window already exists - if so, just update messages
+            const existing = document.getElementById('chat_' + listingId);
+            if (existing) {
+                updateMessagesInPlace(listingId, conversation);
+                return;
+            }
+            
+            // Check if modal is already open for this listing
+            if (openModals.has(listingId)) {
+                console.log('Modal already open for listing:', listingId, '- skipping duplicate open');
+                return;
+            }
+            
+            // Mark this modal as opening
+            openModals.add(listingId);
             
             // Get listing info to access seller name
             let listing = null;
             try {
-                const listingResponse = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}`);
+                const listingResponse = await fetch(`${API_BASE}/dealhub/listings/${listingId}`);
                 listing = await listingResponse.json();
             } catch (error) {
                 console.error('Failed to load listing:', error);
@@ -688,8 +994,11 @@
                 messagesHTML = '<div style="text-align: center; padding: 40px; color: #767676;">No messages yet. Make an offer to start the conversation!</div>';
             } else {
                 console.log('Building messages from conversation:', conversation);
-                messagesHTML = conversation.map(msg => {
+                messagesHTML = conversation.map((msg, index) => {
                     console.log('Processing message:', msg);
+                    // Generate unique ID for message
+                    const msgId = msg.id ? `msg_${msg.id}` : `msg_${index}_${msg.timestamp || Date.now()}_${(msg.content || '').substring(0, 10).replace(/\s/g, '_')}_${Math.random().toString(36).substring(2, 9)}`;
+                    
                     // Determine sender name - check sender_type first
                     let senderName = 'Unknown';
                     if (msg.sender_type === 'agent') {
@@ -708,8 +1017,6 @@
                     }
                     
                     const content = String(msg.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                    const offerBadge = msg.offer_price ? `<span class="offer-badge">$${(msg.offer_price || 0).toFixed(2)}</span>` : '';
-                    const counterBadge = msg.counter_offer ? `<span class="offer-badge">Counter: $${(msg.counter_offer || 0).toFixed(2)}</span>` : '';
                     const acceptedBadge = msg.accepted ? '<span style="color: #0a7c0a; font-weight: 600;">✓ Accepted</span>' : '';
                     const timestamp = msg.timestamp ? new Date(msg.timestamp).toLocaleString() : new Date().toLocaleString();
                     // Agent and buyer messages are on the right (buyer class), seller messages on the left (seller class)
@@ -730,13 +1037,13 @@
                         // Keep original timestamp if parsing fails
                     }
                     
-                    return '<div class="message ' + messageClass + '">' +
+                    return '<div class="message ' + messageClass + '" data-message-id="' + msgId + '">' +
                         '<div class="message-header">' +
                         '<span>' + senderName + '</span>' +
                         '<span>' + timeDisplay + '</span>' +
                         '</div>' +
                         '<div class="message-content">' +
-                        content + (offerBadge || '') + (counterBadge || '') + (acceptedBadge || '') +
+                        content + (acceptedBadge || '') +
                         '</div>' +
                         '</div>';
                 }).join('');
@@ -749,10 +1056,16 @@
             chatWindow.innerHTML = 
                 '<div class="chat-header">' +
                     '<div class="chat-title">' + (listing ? listing.item_name : 'Messages') + '</div>' +
-                    '<button class="chat-close-btn" onclick="document.getElementById(\'chat_' + listingId + '\').remove()">&times;</button>' +
+                    '<button class="chat-close-btn" onclick="const el = document.getElementById(\'chat_' + listingId + '\'); if (el) { el.remove(); openModals.delete(\'' + listingId + '\'); }">&times;</button>' +
                 '</div>' +
                 '<div class="chat-messages">' +
                     messagesHTML +
+                '</div>' +
+                '<div class="chat-input-area">' +
+                    '<div class="chat-input-wrapper">' +
+                        '<input type="text" class="chat-input" id="chat_message_' + listingId + '" placeholder="Send Message Here..." value="' + (preservedInputValue || '') + '">' +
+                        '<button class="chat-send-btn" onclick="sendMessageFromChat(\'' + listingId + '\')">Send</button>' +
+                    '</div>' +
                 '</div>';
             
             chatContainer.appendChild(chatWindow);
@@ -762,10 +1075,134 @@
             if (messagesDiv) {
                 messagesDiv.scrollTop = messagesDiv.scrollHeight;
             }
+            
+            // Add Enter key handler for input
+            const inputField = chatWindow.querySelector('.chat-input');
+            if (inputField) {
+                inputField.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessageFromChat(listingId);
+                    }
+                });
+            }
+            
+            // Remove from tracking if modal is closed via X button
+            const closeBtn = chatWindow.querySelector('.chat-close-btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    openModals.delete(listingId);
+                });
+            }
+        }
+        
+        async function sendMessageFromChat(listingId) {
+            const inputField = document.getElementById('chat_message_' + listingId);
+            if (!inputField) return;
+            
+            const messageText = inputField.value.trim();
+            if (!messageText) {
+                alert('Please enter a message');
+                return;
+            }
+            
+            // Disable input while sending
+            const sendBtn = inputField.nextElementSibling;
+            if (sendBtn) {
+                sendBtn.disabled = true;
+            }
+            inputField.disabled = true;
+            
+            try {
+                // Get listing to extract price for offer
+                let listing = null;
+                let offerPrice = null;
+                
+                try {
+                    const listingResponse = await fetch(`${API_BASE}/dealhub/listings/${listingId}`);
+                    listing = await listingResponse.json();
+                } catch (e) {
+                    console.error('Failed to load listing:', e);
+                }
+                
+                // Try to extract price from message if it contains a dollar amount
+                const priceMatch = messageText.match(/\$(\d+\.?\d*)/);
+                if (priceMatch) {
+                    offerPrice = parseFloat(priceMatch[1]);
+                }
+                
+                // If no price found in message, use 90% of listing price as default
+                if (!offerPrice || offerPrice <= 0) {
+                    if (listing) {
+                        offerPrice = listing.initial_price * 0.9;
+                    } else {
+                        offerPrice = 0;
+                    }
+                }
+                
+                // Send message with offer (API requires offer_price, but we'll use the message text)
+                const response = await fetch(`${API_BASE}/dealhub/listings/${listingId}/offer?offer_price=${offerPrice}&message=${encodeURIComponent(messageText)}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                // Add buyer message to conversation
+                if (!conversations[listingId]) {
+                    conversations[listingId] = [];
+                }
+                
+                const buyerMessage = {
+                    sender: 'buyer',
+                    sender_type: 'buyer',
+                    content: messageText,
+                    offer_price: offerPrice > 0 ? offerPrice : null,
+                    timestamp: new Date().toISOString(),
+                    sender_name: 'You',
+                    id: 'buyer_' + Date.now()
+                };
+                
+                conversations[listingId].push(buyerMessage);
+                
+                // Append buyer message immediately (live update)
+                appendMessage(listingId, buyerMessage, listing);
+                
+                // Add seller response to conversation
+                const sellerMessage = {
+                    sender: 'seller',
+                    sender_type: 'seller',
+                    content: data.message,
+                    accepted: data.accepted,
+                    counter_offer: data.counter_offer,
+                    timestamp: new Date().toISOString(),
+                    seller_name: listing ? listing.seller_name : 'Seller',
+                    id: 'seller_' + Date.now()
+                };
+                
+                conversations[listingId].push(sellerMessage);
+                
+                // Append seller message immediately (live update)
+                setTimeout(() => {
+                    appendMessage(listingId, sellerMessage, listing);
+                }, 100); // Small delay to show buyer message first
+                
+                // Clear input
+                inputField.value = '';
+                
+            } catch (error) {
+                console.error('Failed to send message:', error);
+                alert('Failed to send message. Please try again.');
+            } finally {
+                // Re-enable input
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                }
+                inputField.disabled = false;
+            }
         }
 
-        // Make searchListings globally accessible
+        // Make functions globally accessible
         window.searchListings = searchListings;
+        window.sendMessageFromChat = sendMessageFromChat;
         
         // Auto-search on page load - multiple fallbacks
         console.log('Script loaded, readyState:', document.readyState);
@@ -805,6 +1242,247 @@
             if (container && (container.innerHTML.includes('Search for items') || container.innerHTML.includes('Loading'))) {
                 console.log('Listings not fully loaded, retrying...');
                 setTimeout(initSearch, 500);
+            }
+        });
+
+        // SSE Streaming for Negotiations
+        function startNegotiationStream(negotiationId) {
+            console.log('Starting negotiation stream for ID:', negotiationId);
+            activeNegotiationId = negotiationId;
+            
+            // Close existing stream if any
+            if (negotiationEventSource) {
+                negotiationEventSource.close();
+            }
+            
+            const eventSource = new EventSource(`${API_BASE}/negotiations/${negotiationId}/stream`);
+            negotiationEventSource = eventSource;
+            
+            eventSource.onmessage = (event) => {
+                try {
+                    const update = JSON.parse(event.data);
+                    console.log('Received negotiation update:', update);
+                    
+                    if (update.type === 'message') {
+                        handleNegotiationMessage(update.message);
+                    } else if (update.type === 'completed') {
+                        handleNegotiationCompleted(update);
+                    } else if (update.type === 'connected') {
+                        console.log('Connected to negotiation stream');
+                    } else if (update.type === 'error') {
+                        console.error('Negotiation stream error:', update.message);
+                    }
+                } catch (error) {
+                    console.error('Failed to parse SSE message:', error);
+                }
+            };
+            
+            eventSource.onerror = (error) => {
+                console.error('SSE connection error:', error);
+                // Reconnect after a delay
+                setTimeout(() => {
+                    if (activeNegotiationId) {
+                        startNegotiationStream(activeNegotiationId);
+                    }
+                }, 3000);
+            };
+        }
+        
+        async function handleNegotiationMessage(message) {
+            const listingId = message.listing_id;
+            console.log('Handling message for listing:', listingId, message);
+            
+            // Get or create conversation for this listing
+            if (!conversations[listingId]) {
+                conversations[listingId] = [];
+            }
+            
+            // Check if message already exists in conversation array - improved duplicate detection
+            const messageExists = conversations[listingId].some(m => {
+                // Check by ID if available (most reliable)
+                if (message.id && m.id && m.id === message.id) {
+                    return true;
+                }
+                
+                // Check by content, sender type, and offer price (if available)
+                if (m.content === message.content && 
+                    m.sender_type === message.sender_type) {
+                    
+                    // If both have offer prices, compare them
+                    if (message.offer_price && m.offer_price) {
+                        if (Math.abs(message.offer_price - m.offer_price) < 0.01) {
+                            // Same content, sender, and price = duplicate
+                            return true;
+                        }
+                    } else if (!message.offer_price && !m.offer_price) {
+                        // Both have no offer price, check timestamp
+                        try {
+                            const mTime = new Date(m.timestamp || m.created_at).getTime();
+                            const msgTime = new Date(message.created_at || message.timestamp).getTime();
+                            const timeDiff = Math.abs(mTime - msgTime);
+                            if (timeDiff < 5000) return true; // Within 5 seconds = likely duplicate
+                        } catch (e) {
+                            // If timestamps can't be compared, same content + sender = duplicate
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+            if (messageExists) {
+                console.log('Message already exists in conversation, skipping:', message.id || message.content);
+                return;
+            }
+            
+            // Get listing info to get seller name
+            let sellerName = 'Seller';
+            try {
+                const listingResponse = await fetch(`${API_BASE}/dealhub/listings/${listingId}`);
+                const listing = await listingResponse.json();
+                sellerName = listing.seller_name || 'Seller';
+            } catch (error) {
+                console.error('Failed to load listing for seller name:', error);
+            }
+            
+            // Add message to conversation (only if not duplicate)
+            const messageData = {
+                id: message.id,
+                sender: message.sender_type,
+                sender_type: message.sender_type,
+                content: message.content,
+                offer_price: message.offer_price,
+                timestamp: message.created_at || new Date().toISOString(),
+                accepted: message.metadata?.accepted,
+                counter_offer: message.metadata?.counter_offer,
+                seller_name: message.sender_type === 'seller' ? sellerName : null,
+                sender_name: message.sender_type === 'agent' ? 'ShadowBid' : (message.sender_type === 'buyer' ? 'You' : null)
+            };
+            
+            // Double-check before adding to conversations array
+            const alreadyInArray = conversations[listingId].some(m => {
+                if (message.id && m.id && m.id === message.id) return true;
+                if (m.content === messageData.content && m.sender_type === messageData.sender_type) {
+                    if (messageData.offer_price && m.offer_price) {
+                        return Math.abs(messageData.offer_price - m.offer_price) < 0.01;
+                    }
+                    return !messageData.offer_price && !m.offer_price;
+                }
+                return false;
+            });
+            
+            if (!alreadyInArray) {
+                conversations[listingId].push(messageData);
+            } else {
+                console.log('Message already in conversations array, skipping push:', message.id || message.content);
+            }
+            
+            // Update chat window if it's open (live update, no reload)
+            const chatWindow = document.getElementById('chat_' + listingId);
+            if (chatWindow) {
+                // Get listing info for seller names and append message immediately
+                fetch(`${API_BASE}/dealhub/listings/${listingId}`)
+                    .then(res => res.json())
+                    .then(listing => {
+                        appendMessage(listingId, messageData, listing);
+                    })
+                    .catch(() => {
+                        appendMessage(listingId, messageData, null);
+                    });
+            } else {
+                // Auto-open chat window for new negotiations
+                // But only if we've already loaded initial conversations (to avoid duplicates)
+                if (initialConversationsLoaded) {
+                    // Open immediately with current conversation
+                    showMessagesModal(listingId, conversations[listingId] || [], '');
+                } else {
+                    // Wait a bit for initial conversations to load, then open
+                    setTimeout(() => {
+                        if (conversations[listingId] && conversations[listingId].length > 0) {
+                            showMessagesModal(listingId, conversations[listingId] || [], '');
+                        }
+                    }, 500);
+                }
+            }
+        }
+        
+        function handleNegotiationCompleted(update) {
+            console.log('Negotiation completed:', update);
+            if (negotiationEventSource) {
+                negotiationEventSource.close();
+                negotiationEventSource = null;
+            }
+            activeNegotiationId = null;
+        }
+        
+        // Track if we've loaded initial conversations to prevent duplicates
+        let initialConversationsLoaded = false;
+        let loadingConversations = false;
+        
+        // Load existing conversations from API when page loads with negotiation_id
+        async function loadInitialConversations(negotiationId) {
+            if (loadingConversations || initialConversationsLoaded) {
+                return;
+            }
+            loadingConversations = true;
+            
+            try {
+                // Get negotiation details which includes conversations
+                const negotiationResponse = await fetch(`${API_BASE}/negotiations/${negotiationId}`);
+                const negotiation = await negotiationResponse.json();
+                
+                if (negotiation && negotiation.conversations) {
+                    // Load conversations from the negotiation response
+                    for (const conversation of negotiation.conversations) {
+                        const listingId = conversation.listing_id;
+                        if (listingId && !conversations[listingId]) {
+                            // Convert conversation messages to our format
+                            conversations[listingId] = (conversation.messages || []).map(msg => ({
+                                id: msg.id,
+                                sender: msg.sender_type,
+                                sender_type: msg.sender_type,
+                                content: msg.content,
+                                offer_price: msg.offer_price,
+                                timestamp: msg.created_at || new Date().toISOString(),
+                                accepted: msg.metadata?.accepted,
+                                counter_offer: msg.metadata?.counter_offer,
+                                seller_name: msg.sender_type === 'seller' ? (negotiation.actual_listings?.find(l => l.id === listingId)?.seller_name || 'Seller') : null,
+                                sender_name: msg.sender_type === 'agent' ? 'ShadowBid' : (msg.sender_type === 'buyer' ? 'You' : null)
+                            }));
+                            console.log(`Loaded ${conversations[listingId].length} initial messages for listing ${listingId}`);
+                        }
+                    }
+                }
+                initialConversationsLoaded = true;
+            } catch (error) {
+                console.error('Failed to load initial conversations:', error);
+            } finally {
+                loadingConversations = false;
+            }
+        }
+        
+        // Check URL for negotiation ID parameter
+        async function checkForNegotiationId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const negotiationId = urlParams.get('negotiation_id');
+            if (negotiationId) {
+                console.log('Found negotiation_id in URL:', negotiationId);
+                // Load existing conversations first, then start SSE stream
+                await loadInitialConversations(parseInt(negotiationId));
+                startNegotiationStream(parseInt(negotiationId));
+            }
+        }
+        
+        // Check for negotiation ID on page load
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            checkForNegotiationId();
+        } else {
+            document.addEventListener('DOMContentLoaded', checkForNegotiationId);
+        }
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (negotiationEventSource) {
+                negotiationEventSource.close();
             }
         });
     </script>
