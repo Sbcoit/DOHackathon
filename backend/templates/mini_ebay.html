@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini eBay - Shop by Category</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "Market Sans", Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.4;
+        }
+        /* eBay Header */
+        .ebay-header {
+            background: #fff;
+            border-bottom: 1px solid #e5e5e5;
+            padding: 8px 0;
+        }
+        .header-top {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .ebay-logo {
+            color: #e53238;
+            font-size: 24px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .header-links {
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+        }
+        .header-links a {
+            color: #333;
+            text-decoration: none;
+        }
+        .header-links a:hover {
+            text-decoration: underline;
+        }
+        /* Search Bar */
+        .search-container {
+            background: #fff;
+            border-bottom: 1px solid #e5e5e5;
+            padding: 12px 0;
+        }
+        .search-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .category-dropdown {
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            background: #fff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .search-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 12px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+        .search-button {
+            padding: 10px 24px;
+            background: #3665f3;
+            color: #fff;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .search-button:hover {
+            background: #2b52d1;
+        }
+        /* Main Content */
+        .main-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 12px;
+            display: flex;
+            gap: 20px;
+        }
+        /* Sidebar Filters */
+        .sidebar {
+            width: 240px;
+            background: #fff;
+            padding: 16px;
+            border: 1px solid #e5e5e5;
+        }
+        .filter-section {
+            margin-bottom: 24px;
+        }
+        .filter-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #333;
+        }
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .filter-option input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+        }
+        /* Results Section */
+        .results-section {
+            flex: 1;
+        }
+        .results-header {
+            background: #fff;
+            padding: 12px 16px;
+            border: 1px solid #e5e5e5;
+            border-bottom: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .results-count {
+            font-size: 14px;
+            color: #767676;
+        }
+        .sort-dropdown {
+            padding: 6px 12px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+        }
+        /* Listings */
+        .listings-container {
+            background: #fff;
+            border: 1px solid #e5e5e5;
+            max-height: calc(100vh - 250px);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        /* Custom scrollbar for listings */
+        .listings-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .listings-container::-webkit-scrollbar-track {
+            background: #f5f5f5;
+        }
+        
+        .listings-container::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+        
+        .listings-container::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+        .listing-item {
+            display: flex;
+            padding: 16px;
+            border-bottom: 1px solid #e5e5e5;
+            gap: 16px;
+        }
+        .listing-item:last-child {
+            border-bottom: none;
+        }
+        .listing-image {
+            width: 180px;
+            height: 180px;
+            background: #f5f5f5;
+            border: 1px solid #e5e5e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #767676;
+            font-size: 12px;
+        }
+        .listing-details {
+            flex: 1;
+        }
+        .listing-title {
+            font-size: 16px;
+            color: #3665f3;
+            margin-bottom: 8px;
+            text-decoration: none;
+        }
+        .listing-title:hover {
+            text-decoration: underline;
+        }
+        .listing-condition {
+            font-size: 13px;
+            color: #767676;
+            margin-bottom: 8px;
+        }
+        .listing-price {
+            font-size: 20px;
+            font-weight: 600;
+            color: #b12704;
+            margin-bottom: 8px;
+        }
+        .listing-shipping {
+            font-size: 13px;
+            color: #767676;
+            margin-bottom: 8px;
+        }
+        .listing-seller {
+            font-size: 13px;
+            color: #767676;
+        }
+        .listing-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 200px;
+        }
+        .offer-input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+            width: 100%;
+        }
+        .make-offer-btn {
+            padding: 10px;
+            background: #3665f3;
+            color: #fff;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .make-offer-btn:hover {
+            background: #2b52d1;
+        }
+        .view-messages-btn {
+            padding: 10px;
+            background: #fff;
+            color: #3665f3;
+            border: 1px solid #3665f3;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .view-messages-btn:hover {
+            background: #f0f4ff;
+        }
+        /* Chat Windows - Bottom Right, Stacking (LinkedIn Style) */
+        .chat-window-container {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            display: flex;
+            flex-direction: row-reverse;
+            align-items: flex-end;
+            gap: 0;
+            z-index: 1000;
+            pointer-events: none;
+        }
+        .chat-window {
+            background: #fff;
+            width: 360px;
+            height: 592px;
+            border-radius: 8px 8px 0 0;
+            box-shadow: -2px -2px 8px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            pointer-events: auto;
+            border: 1px solid #d0d0d0;
+            border-bottom: none;
+            margin-right: 8px;
+            position: relative;
+        }
+        .chat-window:not(:last-child) {
+            margin-right: 0;
+        }
+        .chat-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fff;
+            border-radius: 8px 8px 0 0;
+            min-height: 48px;
+        }
+        .chat-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #000;
+            flex: 1;
+        }
+        .chat-close-btn {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #666;
+            padding: 4px;
+            line-height: 1;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+        .chat-close-btn:hover {
+            background: #f3f2ef;
+            color: #000;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+        .message {
+            padding: 8px 12px;
+            border-radius: 16px;
+            max-width: 85%;
+            word-wrap: break-word;
+            margin-bottom: 4px;
+        }
+        .message.buyer {
+            background: #0077b5;
+            color: #fff;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .message.seller {
+            background: #e9ecef;
+            color: #000;
+            align-self: flex-start;
+        }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+        .message.buyer .message-header {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .message.seller .message-header {
+            color: #666;
+        }
+        .message-content {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .message.buyer .message-content {
+            color: #fff;
+        }
+        .message.seller .message-content {
+            color: #000;
+        }
+        .offer-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 8px;
+            font-weight: 600;
+        }
+        .message.seller .offer-badge {
+            background: #0077b5;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <!-- eBay Header -->
+    <div class="ebay-header">
+        <div class="header-top">
+            <a href="#" class="ebay-logo">eBay</a>
+            <div class="header-links">
+                <a href="#">Sell</a>
+                <a href="#">Watchlist</a>
+                <a href="#">My eBay</a>
+                <a href="#">Notifications</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-container">
+        <div class="search-wrapper">
+            <select class="category-dropdown">
+                <option>Shop by category</option>
+            </select>
+            <div class="search-input-wrapper">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search for anything">
+            </div>
+            <button class="search-button" onclick="searchListings()">Search</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="filter-section">
+                <div class="filter-title">Category</div>
+                <div class="filter-option">
+                    <input type="checkbox" id="cat-all" checked>
+                    <label for="cat-all">All</label>
+                </div>
+            </div>
+            <div class="filter-section">
+                <div class="filter-title">Price</div>
+                <div class="filter-option">
+                    <input type="checkbox" id="price-under-100">
+                    <label for="price-under-100">Under $100</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-section">
+            <div class="results-header">
+                <div class="results-count" id="resultsCount">Search for items...</div>
+                <select class="sort-dropdown">
+                    <option>Price + Shipping: lowest first</option>
+                </select>
+            </div>
+            <div class="listings-container" id="listingsContainer">
+                <div style="padding: 40px; text-align: center; color: #767676;">
+                    Search for items to see listings...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000/api';
+        let conversations = {};
+
+        async function searchListings() {
+            const queryInput = document.getElementById('searchInput');
+            const query = queryInput ? queryInput.value.trim() : '';
+            // If query is empty, show all listings
+            const searchQuery = query || 'all';
+            
+            const container = document.getElementById('listingsContainer');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            if (!container) {
+                console.error('listingsContainer not found');
+                return;
+            }
+            
+            // Show loading state
+            container.innerHTML = '<div style="padding: 40px; text-align: center; color: #767676;">Loading listings...</div>';
+            if (resultsCount) {
+                resultsCount.textContent = 'Loading...';
+            }
+            
+            try {
+                console.log('Searching for:', searchQuery);
+                const url = `${API_BASE}/mini-ebay/listings/search?query=${encodeURIComponent(searchQuery)}`;
+                console.log('Fetching from:', url);
+                
+                const response = await fetch(url);
+                console.log('Response status:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                console.log('Listings count:', data.listings ? data.listings.length : 0);
+                
+                if (data.listings && Array.isArray(data.listings) && data.listings.length > 0) {
+                    displayListings(data.listings);
+                    const displayText = query ? `${data.listings.length} results for "${query}"` : `${data.listings.length} results`;
+                    if (resultsCount) {
+                        resultsCount.textContent = displayText;
+                    }
+                } else {
+                    console.warn('No listings in response or empty array');
+                    container.innerHTML = '<div style="padding: 40px; text-align: center; color: #767676;">No listings found.</div>';
+                    if (resultsCount) {
+                        resultsCount.textContent = '0 results';
+                    }
+                }
+            } catch (error) {
+                console.error('Search failed:', error);
+                console.error('Error details:', error.message, error.stack);
+                container.innerHTML = `<div style="padding: 40px; text-align: center; color: #d32f2f;">Error loading listings: ${error.message}. Check console for details.</div>`;
+                if (resultsCount) {
+                    resultsCount.textContent = 'Error';
+                }
+            }
+        }
+
+        function displayListings(listings) {
+            const container = document.getElementById('listingsContainer');
+            if (!container) {
+                console.error('listingsContainer not found in displayListings');
+                return;
+            }
+            
+            if (!listings || listings.length === 0) {
+                container.innerHTML = '<div style="padding: 40px; text-align: center; color: #767676;">No listings found.</div>';
+                return;
+            }
+            
+            console.log('Displaying', listings.length, 'listings');
+            container.innerHTML = listings.map(listing => `
+                <div class="listing-item">
+                    <div class="listing-image">
+                        ${listing.image_url ? 
+                            `<img src="${listing.image_url}" alt="${listing.item_name}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.parentElement.textContent='Image'">` : 
+                            'Image'
+                        }
+                    </div>
+                    <div class="listing-details">
+                        <a href="#" class="listing-title">${listing.item_name}</a>
+                        <div class="listing-condition">${listing.condition}</div>
+                        <div class="listing-price">$${listing.initial_price.toFixed(2)}</div>
+                        <div class="listing-shipping">${listing.free_shipping ? 'Free shipping' : `+$${listing.shipping_cost.toFixed(2)} shipping`}</div>
+                        <div class="listing-seller">Seller: ${listing.seller_name} (${listing.seller_personality})</div>
+                    </div>
+                    <div class="listing-actions">
+                        <input 
+                            type="number" 
+                            id="offer_${listing.id}" 
+                            placeholder="Enter offer"
+                            step="0.01"
+                            class="offer-input"
+                        />
+                        <button 
+                            class="make-offer-btn"
+                            data-listing-id="${listing.id}"
+                            data-initial-price="${listing.initial_price || 0}"
+                            onclick="makeOffer(this.dataset.listingId, parseFloat(this.dataset.initialPrice))"
+                        >
+                            Make Offer
+                        </button>
+                        <button 
+                            class="view-messages-btn"
+                            data-listing-id="${listing.id}"
+                            onclick="viewMessages(this.dataset.listingId)"
+                        >
+                            View Messages
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function makeOffer(listingId, initialPrice) {
+            const offerInput = document.getElementById(`offer_${listingId}`);
+            const offerPrice = parseFloat(offerInput.value);
+            
+            if (!offerPrice || offerPrice <= 0) {
+                alert('Please enter a valid offer price');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}/offer?offer_price=${offerPrice}&message=`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                // Add to conversation
+                if (!conversations[listingId]) {
+                    conversations[listingId] = [];
+                }
+                conversations[listingId].push({
+                    sender: 'buyer',
+                    content: `I'd like to offer $${offerPrice.toFixed(2)} for this item.`,
+                    offer_price: offerPrice,
+                    timestamp: new Date().toLocaleString()
+                });
+                conversations[listingId].push({
+                    sender: 'seller',
+                    content: data.message,
+                    accepted: data.accepted,
+                    counter_offer: data.counter_offer,
+                    timestamp: new Date().toLocaleString()
+                });
+
+                // Show response
+                let message = data.message;
+                if (data.accepted) {
+                    message = `✅ Deal Accepted! ${message}`;
+                } else if (data.counter_offer) {
+                    message += `\n\nCounter-offer: $${data.counter_offer.toFixed(2)}`;
+                }
+                alert(message);
+
+                // Refresh messages view if open
+                if (document.getElementById(`modal_${listingId}`)) {
+                    viewMessages(listingId);
+                }
+            } catch (error) {
+                console.error('Offer failed:', error);
+                alert('Failed to submit offer. Make sure the backend is running.');
+            }
+        }
+
+        async function viewMessages(listingId) {
+            // Toggle chat window - if exists, remove it; otherwise create it
+            const existing = document.getElementById('chat_' + listingId);
+            if (existing) {
+                existing.remove();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}/conversation`);
+                const data = await response.json();
+                conversations[listingId] = data.conversation || [];
+            } catch (error) {
+                console.error('Failed to load conversation:', error);
+            }
+
+            showMessagesModal(listingId, conversations[listingId] || []);
+        }
+
+        async function showMessagesModal(listingId, conversation) {
+            // Remove existing chat window if any
+            const existing = document.getElementById('chat_' + listingId);
+            if (existing) {
+                existing.remove();
+                return;
+            }
+            
+            // Get listing info to access seller name
+            let listing = null;
+            try {
+                const listingResponse = await fetch(`${API_BASE}/mini-ebay/listings/${listingId}`);
+                listing = await listingResponse.json();
+            } catch (error) {
+                console.error('Failed to load listing:', error);
+            }
+            
+            // Ensure chat container exists
+            let chatContainer = document.getElementById('chatWindowContainer');
+            if (!chatContainer) {
+                chatContainer = document.createElement('div');
+                chatContainer.id = 'chatWindowContainer';
+                chatContainer.className = 'chat-window-container';
+                document.body.appendChild(chatContainer);
+            }
+            
+            // Build messages HTML
+            let messagesHTML = '';
+            if (conversation.length === 0) {
+                messagesHTML = '<div style="text-align: center; padding: 40px; color: #767676;">No messages yet. Make an offer to start the conversation!</div>';
+            } else {
+                console.log('Building messages from conversation:', conversation);
+                messagesHTML = conversation.map(msg => {
+                    console.log('Processing message:', msg);
+                    // Determine sender name - check sender_type first
+                    let senderName = 'Unknown';
+                    if (msg.sender_type === 'agent') {
+                        senderName = msg.sender_name || 'ShadowBid';
+                        console.log('Agent message detected, sender:', senderName);
+                    } else if (msg.sender_type === 'seller') {
+                        senderName = msg.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+                        console.log('Seller message detected, sender:', senderName);
+                    } else if (msg.sender_type === 'buyer' || msg.sender === 'buyer') {
+                        senderName = msg.sender_name || 'You';
+                        console.log('Buyer message detected, sender:', senderName);
+                    } else {
+                        // Fallback: check if it's a seller message
+                        senderName = msg.seller_name || (listing ? listing.seller_name : null) || 'Seller';
+                        console.log('Fallback to seller, sender:', senderName);
+                    }
+                    
+                    const content = String(msg.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const offerBadge = msg.offer_price ? `<span class="offer-badge">$${(msg.offer_price || 0).toFixed(2)}</span>` : '';
+                    const counterBadge = msg.counter_offer ? `<span class="offer-badge">Counter: $${(msg.counter_offer || 0).toFixed(2)}</span>` : '';
+                    const acceptedBadge = msg.accepted ? '<span style="color: #0a7c0a; font-weight: 600;">✓ Accepted</span>' : '';
+                    const timestamp = msg.timestamp ? new Date(msg.timestamp).toLocaleString() : new Date().toLocaleString();
+                    // Agent and buyer messages are on the right (buyer class), seller messages on the left (seller class)
+                    const messageClass = (msg.sender_type === 'agent' || msg.sender_type === 'buyer' || msg.sender === 'buyer') ? 'buyer' : 'seller';
+                    
+                    // Format timestamp to show just time if today, or date if older
+                    let timeDisplay = timestamp;
+                    try {
+                        const msgDate = new Date(msg.timestamp);
+                        const now = new Date();
+                        const isToday = msgDate.toDateString() === now.toDateString();
+                        if (isToday) {
+                            timeDisplay = msgDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+                        } else {
+                            timeDisplay = msgDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        }
+                    } catch (e) {
+                        // Keep original timestamp if parsing fails
+                    }
+                    
+                    return '<div class="message ' + messageClass + '">' +
+                        '<div class="message-header">' +
+                        '<span>' + senderName + '</span>' +
+                        '<span>' + timeDisplay + '</span>' +
+                        '</div>' +
+                        '<div class="message-content">' +
+                        content + (offerBadge || '') + (counterBadge || '') + (acceptedBadge || '') +
+                        '</div>' +
+                        '</div>';
+                }).join('');
+            }
+            
+            // Create chat window
+            const chatWindow = document.createElement('div');
+            chatWindow.id = 'chat_' + listingId;
+            chatWindow.className = 'chat-window';
+            chatWindow.innerHTML = 
+                '<div class="chat-header">' +
+                    '<div class="chat-title">' + (listing ? listing.item_name : 'Messages') + '</div>' +
+                    '<button class="chat-close-btn" onclick="document.getElementById(\'chat_' + listingId + '\').remove()">&times;</button>' +
+                '</div>' +
+                '<div class="chat-messages">' +
+                    messagesHTML +
+                '</div>';
+            
+            chatContainer.appendChild(chatWindow);
+            
+            // Auto-scroll to bottom
+            const messagesDiv = chatWindow.querySelector('.chat-messages');
+            if (messagesDiv) {
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+        }
+
+        // Make searchListings globally accessible
+        window.searchListings = searchListings;
+        
+        // Auto-search on page load - multiple fallbacks
+        console.log('Script loaded, readyState:', document.readyState);
+        
+        function initSearch() {
+            console.log('initSearch called');
+            console.log('searchListings type:', typeof searchListings);
+            const container = document.getElementById('listingsContainer');
+            console.log('Container found:', !!container);
+            
+            if (typeof searchListings === 'function') {
+                console.log('Calling searchListings...');
+                searchListings().catch(err => {
+                    console.error('searchListings error:', err);
+                });
+            } else {
+                console.error('searchListings is not a function!');
+            }
+        }
+        
+        // Immediate execution if DOM is ready
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            console.log('DOM ready, calling initSearch immediately');
+            setTimeout(initSearch, 100); // Small delay to ensure everything is ready
+        } else {
+            console.log('DOM not ready, adding DOMContentLoaded listener');
+            document.addEventListener('DOMContentLoaded', () => {
+                console.log('DOMContentLoaded fired');
+                initSearch();
+            });
+        }
+        
+        // Backup: window load event
+        window.addEventListener('load', () => {
+            console.log('Window load event fired');
+            const container = document.getElementById('listingsContainer');
+            if (container && (container.innerHTML.includes('Search for items') || container.innerHTML.includes('Loading'))) {
+                console.log('Listings not fully loaded, retrying...');
+                setTimeout(initSearch, 500);
+            }
+        });
+    </script>
+</body>
+</html>
